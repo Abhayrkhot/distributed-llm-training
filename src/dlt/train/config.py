@@ -57,6 +57,7 @@ class TrainConfig:
     task: str = "lm"  # lm: packed tokens (train.bin) | sft: prompt -> completion examples (BIRD jsonl)
     schemas: str = ""  # sft: BIRD schemas.json
     sft_limit: int = 0  # sft: use only the first N examples by question id (the overfit test); 0 = all
+    sft_deal: str = "round_robin"  # sft: which rank gets which example: round_robin | balanced (by tokens)
     data: str = ""  # lm: train.bin (flat uint32 tokens); sft: train.jsonl
     seq_len: int = 2048
     global_batch: int = 32  # sequences per optimizer step, across all ranks
@@ -120,6 +121,8 @@ class TrainConfig:
             raise ValueError("ac_every >= 1, loss_chunk >= 0 and fsdp_prefetch >= 0")
         if self.task not in ("lm", "sft") or (self.task == "sft" and not self.schemas):
             raise ValueError("task must be lm or sft; sft needs schemas")
+        if self.sft_deal not in ("round_robin", "balanced"):
+            raise ValueError("sft_deal must be round_robin or balanced")
         if self.quant not in ("", "nf4") or self.peft not in ("", "lora"):
             raise ValueError("quant must be '' or nf4; peft must be '' or lora")
         if self.quant and not self.peft:

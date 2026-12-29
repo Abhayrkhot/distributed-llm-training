@@ -1,0 +1,33 @@
+# Phase 9 follow-up: the 4-GPU replicated run of p9_72b_4gpu.yaml with the questions of a step shared out
+# by token count (sft_deal: balanced), and the original deal again on the same node as its control. Same
+# examples in every step, so the losses are comparable.
+#   ~/bin/dxm run --sweep p9_balance --minutes 20
+name: p9b
+repeats: 1
+run_timeout_s: 1500
+base:
+  model: ${DLT_HOME}/models/qwen2.5-72b-nf4
+  quant: nf4
+  peft: lora
+  lora_r: 16
+  lora_alpha: 32
+  task: sft
+  data: ${DLT_HOME}/data/bird/train.jsonl
+  schemas: ${DLT_HOME}/data/bird/schemas.json
+  seq_len: 4096
+  global_batch: 16
+  micro_batch: 1
+  activation_checkpointing: true
+  steps: 20
+  lr: 1.0e-4
+  warmup_steps: 5
+  weight_decay: 0.0
+  timing_warmup: 3
+  profile_steps: 2
+  profile_start: 12
+  ckpt_dir: ${DLT_HOME}/ckpt/{run_name}
+  ckpt_every: 5
+  keep_ckpts: 1
+runs:
+  - {name: 72b-ddp4-balanced, gpus: 4, set: {backend: ddp, sft_deal: balanced}}
+  - {name: 72b-ddp4-roundrobin, gpus: 4, set: {backend: ddp, sft_deal: round_robin}}

@@ -153,17 +153,17 @@ def smoke_test(sha: str, launch: str, first_s: int) -> None:
 
 
 @app.function(**_shape(RUN))
-def run_sweep(sha: str, launch: str, stop: int, kill: int) -> None:
+def run_sweep(sha: str, launch: str, stop: int, kill: int, sweep: str) -> None:
     for d in (NF4, f"{NF4}-bf16"):
         if not Path(d, "READY").exists():
             raise RuntimeError(f"{d} is not ready: run the model step first")
     env = _env(sha, launch, RUN[1])
     t0 = time.time()
     _node_facts(launch)
-    rc = _limited(["-m", "dlt.sweep", "configs/sweeps/p9_72b_4gpu.yaml"], env, launch, stop, kill)
+    rc = _limited(["-m", "dlt.sweep", f"configs/sweeps/{sweep}.yaml"], env, launch, stop, kill)
     # only if the sweep left time: the interconnect, measured as in Phase 1 (it shares the same clock)
     bw = ["-m", "torch.distributed.run", "--standalone", "--nproc-per-node=4", "-m", "dlt.bench.nccl_bw"]
-    if rc == 0:
+    if rc == 0 and sweep == "p9_72b_4gpu":
         _limited(bw, env, launch, stop, kill)
     print(f"finished after {time.time() - t0:.0f}s, sweep exit code {rc}", flush=True)
 
@@ -218,10 +218,12 @@ def smoke(sha: str, first_s: int = 75) -> None:
 
 
 @app.local_entrypoint()
-def run(sha: str, minutes: int = 60) -> None:
+def run(sha: str, minutes: int = 60, sweep: str = "p9_72b_4gpu") -> None:
     """--minutes shortens the limit (never past the 60 of the function timeout)."""
     if not 10 <= minutes <= 60:
         raise SystemExit("--minutes must be 10 to 60")
+    if not (ROOT / "configs" / "sweeps" / f"{sweep}.yaml").exists():
+        raise SystemExit(f"no sweep {sweep}")
     launch = _launch("run")
     limits = ((minutes - 5) * 60, (minutes - 2) * 60)
-    _launch_within_budget(run_sweep, RUN, launch, sha, launch, *limits, limit_s=minutes * 60)
+    _launch_within_budget(run_sweep, RUN, launch, sha, launch, *limits, sweep, limit_s=minutes * 60)

@@ -681,7 +681,7 @@ def train(cfg: TrainConfig, ctx: dlt_dist.DistCtx, root: Path | None, state: dic
         fwd_bwd = []
         loss_sum = torch.zeros((), device=ctx.device)
         if cfg.task == "sft":
-            mbs = data.micro_batches(order, step, ctx.rank, ctx.world_size, cfg.micro_batch)
+            mbs = data.micro_batches(order, step, ctx.rank, ctx.world_size, cfg.micro_batch, cfg.sft_deal)
             # loss = summed CE / the step's target tokens on all ranks (x world: DDP averages grads)
             counts = torch.tensor(
                 [

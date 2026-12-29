@@ -38,5 +38,8 @@ def test_phase9_sweeps_split_over_their_gpus_and_checkpoint_separately(path):
 
 def test_phase9_repeats_the_phase7_step():
     root = SWEEPS[0].parent
-    p7, p9 = (load_spec(root / f)["base"] for f in ("p7_72b.yaml", "p9_72b_4gpu.yaml"))
+    p7, p9, p9b = (
+        load_spec(root / f)["base"] for f in ("p7_72b.yaml", "p9_72b_4gpu.yaml", "p9_balance.yaml")
+    )
     assert {k: v for k, v in p9.items() if k not in ("ckpt_dir", "ckpt_every", "keep_ckpts")} == p7
+    assert p9b == p9
