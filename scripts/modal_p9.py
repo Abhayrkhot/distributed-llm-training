@@ -66,7 +66,7 @@ def _shape(spec: tuple) -> dict:
     )
 
 
-def _env(sha: str, launch: str) -> dict[str, str]:
+def _env(sha: str, launch: str, gpus: int) -> dict[str, str]:
     import hashlib
 
     lock = hashlib.sha256(Path(APP, "uv.lock").read_bytes()).hexdigest()[:12]
@@ -77,6 +77,8 @@ def _env(sha: str, launch: str) -> dict[str, str]:
         "DLT_LOCK_HASH": lock,
         "DLT_JOB_ID": launch,
         "DLT_PROVIDER": "modal",
+        # Modal leaves this unset, unlike Slurm; dlt.sweep reads the GPUs it may use from it
+        "CUDA_VISIBLE_DEVICES": ",".join(map(str, range(gpus))),
     }
 
 
@@ -114,7 +116,7 @@ def prepare_model(launch: str) -> None:
     import hashlib
     import shutil
 
-    env = _env("model", launch)
+    env = _env("model", launch, MODEL[1])
     if not Path(NF4, "READY").exists():
         shutil.rmtree(NF4, ignore_errors=True)
         if _limited(["-m", "dlt.qlora.nf4", "quantize", "--out", NF4], env, launch, 1900, 1960):
@@ -138,7 +140,7 @@ def prepare_model(launch: str) -> None:
 def smoke_test(sha: str, launch: str, first_s: int) -> None:
     """The sweep stopped after ``first_s`` seconds, then run again to the end: exercises the stop signal,
     checkpoints on the Volume and the resume, besides the backends themselves."""
-    env = _env(sha, launch)
+    env = _env(sha, launch, SMOKE[1])
     _node_facts(launch)
     sweep = ["-m", "dlt.sweep", "configs/sweeps/p9_smoke.yaml"]
     _limited(sweep, env, f"{launch}-a", first_s, first_s + 90)
@@ -155,7 +157,7 @@ def run_sweep(sha: str, launch: str, stop: int, kill: int) -> None:
     for d in (NF4, f"{NF4}-bf16"):
         if not Path(d, "READY").exists():
             raise RuntimeError(f"{d} is not ready: run the model step first")
-    env = _env(sha, launch)
+    env = _env(sha, launch, RUN[1])
     t0 = time.time()
     _node_facts(launch)
     rc = _limited(["-m", "dlt.sweep", "configs/sweeps/p9_72b_4gpu.yaml"], env, launch, stop, kill)
