@@ -1,0 +1,58 @@
+{
+  "provider": "modal",
+  "requested": {
+    "gpu": "H200:4",
+    "cpu_cores": 16,
+    "memory_gib": 192
+  },
+  "nodes": [
+    {
+      "launch": "modal-run-20261229T023036",
+      "gpus": [
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200"
+      ],
+      "driver": "620.70.10",
+      "vbios": [
+        "96.00.DA.00.1E",
+        "96.00.DA.00.1E",
+        "96.00.DA.00.1E",
+        "96.00.DA.00.1E"
+      ],
+      "power_limit_w": [
+        "700.00",
+        "700.00",
+        "700.00",
+        "700.00"
+      ],
+      "cpus_visible": "32",
+      "topology": "nvidia-smi topo -m fails in Modal's sandbox"
+    },
+    {
+      "launch": "modal-run-20261229T030804",
+      "gpus": [
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200"
+      ],
+      "driver": "620.70.10",
+      "vbios": [
+        "96.00.BC.00.02",
+        "96.00.BC.00.02",
+        "96.00.BC.00.02",
+        "96.00.BC.00.02"
+      ],
+      "power_limit_w": [
+        "700.00",
+        "700.00",
+        "700.00",
+        "700.00"
+      ],
+      "cpus_visible": "32",
+      "topology": "nvidia-smi topo -m fails in Modal's sandbox"
+    }
+  ]
+}

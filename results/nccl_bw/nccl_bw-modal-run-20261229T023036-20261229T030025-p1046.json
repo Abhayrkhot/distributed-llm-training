@@ -1,0 +1,302 @@
+{
+  "schema_version": 1,
+  "kind": "nccl_bw",
+  "run_id": "nccl_bw-modal-run-20261229T023036-20261229T030025-p1046",
+  "created_at": "2026-12-29T03:00:25+00:00",
+  "git_sha": "e6ae970",
+  "lock_hash": "64701aa313f8",
+  "slurm": {
+    "job_id": "modal-run-20261229T023036",
+    "partition": null,
+    "nodes": null,
+    "gpus_on_node": null,
+    "cpus_on_node": null,
+    "host": "modal"
+  },
+  "env": {
+    "python": "3.12.16",
+    "torch": "2.14.1+cu126",
+    "transformers": "5.24.0",
+    "peft": "0.22.0",
+    "bitsandbytes": "0.50.2",
+    "accelerate": "1.16.0",
+    "nvidia-nccl-cu12": "2.29.3",
+    "cuda_runtime": "12.6",
+    "nccl_runtime": "2.29.3"
+  },
+  "hardware": {
+    "provider": "modal",
+    "gpu_name": "NVIDIA H200",
+    "gpu_count": 4,
+    "gpu_total_bytes": 150123511808,
+    "driver": "620.70.10"
+  },
+  "config": {
+    "min_bytes": 65536,
+    "max_bytes": 1073741824,
+    "factor": 4,
+    "repeats": 5,
+    "warmup": 5,
+    "target_ms": 50.0,
+    "world_size": 4,
+    "dtype": "bfloat16",
+    "ops": [
+      "all_reduce",
+      "all_gather",
+      "reduce_scatter"
+    ]
+  },
+  "metrics": {
+    "rows": [
+      {
+        "op": "all_reduce",
+        "bytes": 65536,
+        "time_us_median": 39.19,
+        "time_us_min": 27.1,
+        "time_us_max": 45.13,
+        "algbw_gbps": 1.67,
+        "busbw_gbps": 2.51,
+        "iters": 976
+      },
+      {
+        "op": "all_reduce",
+        "bytes": 262144,
+        "time_us_median": 42.81,
+        "time_us_min": 25.57,
+        "time_us_max": 44.66,
+        "algbw_gbps": 6.12,
+        "busbw_gbps": 9.19,
+        "iters": 1000
+      },
+      {
+        "op": "all_reduce",
+        "bytes": 1048576,
+        "time_us_median": 43.76,
+        "time_us_min": 25.28,
+        "time_us_max": 46.06,
+        "algbw_gbps": 23.96,
+        "busbw_gbps": 35.94,
+        "iters": 1000
+      },
+      {
+        "op": "all_reduce",
+        "bytes": 4194304,
+        "time_us_median": 49.9,
+        "time_us_min": 39.75,
+        "time_us_max": 55.24,
+        "algbw_gbps": 84.06,
+        "busbw_gbps": 126.08,
+        "iters": 908
+      },
+      {
+        "op": "all_reduce",
+        "bytes": 16777216,
+        "time_us_median": 94.36,
+        "time_us_min": 94.26,
+        "time_us_max": 94.55,
+        "algbw_gbps": 177.81,
+        "busbw_gbps": 266.71,
+        "iters": 461
+      },
+      {
+        "op": "all_reduce",
+        "bytes": 67108864,
+        "time_us_median": 325.21,
+        "time_us_min": 324.95,
+        "time_us_max": 325.7,
+        "algbw_gbps": 206.35,
+        "busbw_gbps": 309.53,
+        "iters": 147
+      },
+      {
+        "op": "all_reduce",
+        "bytes": 268435456,
+        "time_us_median": 1184.21,
+        "time_us_min": 1182.84,
+        "time_us_max": 1185.96,
+        "algbw_gbps": 226.68,
+        "busbw_gbps": 340.02,
+        "iters": 41
+      },
+      {
+        "op": "all_reduce",
+        "bytes": 1073741824,
+        "time_us_median": 4544.01,
+        "time_us_min": 4537.39,
+        "time_us_max": 4547.75,
+        "algbw_gbps": 236.3,
+        "busbw_gbps": 354.45,
+        "iters": 11
+      },
+      {
+        "op": "all_gather",
+        "bytes": 65536,
+        "time_us_median": 34.41,
+        "time_us_min": 24.98,
+        "time_us_max": 44.53,
+        "algbw_gbps": 1.9,
+        "busbw_gbps": 1.43,
+        "iters": 1000
+      },
+      {
+        "op": "all_gather",
+        "bytes": 262144,
+        "time_us_median": 44.96,
+        "time_us_min": 25.33,
+        "time_us_max": 45.73,
+        "algbw_gbps": 5.83,
+        "busbw_gbps": 4.37,
+        "iters": 1000
+      },
+      {
+        "op": "all_gather",
+        "bytes": 1048576,
+        "time_us_median": 41.6,
+        "time_us_min": 25.25,
+        "time_us_max": 43.23,
+        "algbw_gbps": 25.21,
+        "busbw_gbps": 18.91,
+        "iters": 1000
+      },
+      {
+        "op": "all_gather",
+        "bytes": 4194304,
+        "time_us_median": 46.68,
+        "time_us_min": 35.77,
+        "time_us_max": 50.01,
+        "algbw_gbps": 89.85,
+        "busbw_gbps": 67.38,
+        "iters": 1000
+      },
+      {
+        "op": "all_gather",
+        "bytes": 16777216,
+        "time_us_median": 64.44,
+        "time_us_min": 64.34,
+        "time_us_max": 74.69,
+        "algbw_gbps": 260.37,
+        "busbw_gbps": 195.28,
+        "iters": 643
+      },
+      {
+        "op": "all_gather",
+        "bytes": 67108864,
+        "time_us_median": 189.04,
+        "time_us_min": 188.95,
+        "time_us_max": 189.33,
+        "algbw_gbps": 355.0,
+        "busbw_gbps": 266.25,
+        "iters": 249
+      },
+      {
+        "op": "all_gather",
+        "bytes": 268435456,
+        "time_us_median": 662.5,
+        "time_us_min": 661.61,
+        "time_us_max": 675.9,
+        "algbw_gbps": 405.18,
+        "busbw_gbps": 303.89,
+        "iters": 73
+      },
+      {
+        "op": "all_gather",
+        "bytes": 1073741824,
+        "time_us_median": 2475.5,
+        "time_us_min": 2474.11,
+        "time_us_max": 2477.83,
+        "algbw_gbps": 433.75,
+        "busbw_gbps": 325.31,
+        "iters": 20
+      },
+      {
+        "op": "reduce_scatter",
+        "bytes": 65536,
+        "time_us_median": 34.83,
+        "time_us_min": 25.33,
+        "time_us_max": 46.01,
+        "algbw_gbps": 1.88,
+        "busbw_gbps": 1.41,
+        "iters": 1000
+      },
+      {
+        "op": "reduce_scatter",
+        "bytes": 262144,
+        "time_us_median": 27.63,
+        "time_us_min": 25.56,
+        "time_us_max": 44.31,
+        "algbw_gbps": 9.49,
+        "busbw_gbps": 7.12,
+        "iters": 1000
+      },
+      {
+        "op": "reduce_scatter",
+        "bytes": 1048576,
+        "time_us_median": 46.86,
+        "time_us_min": 26.24,
+        "time_us_max": 47.12,
+        "algbw_gbps": 22.38,
+        "busbw_gbps": 16.78,
+        "iters": 1000
+      },
+      {
+        "op": "reduce_scatter",
+        "bytes": 4194304,
+        "time_us_median": 46.96,
+        "time_us_min": 32.46,
+        "time_us_max": 48.92,
+        "algbw_gbps": 89.31,
+        "busbw_gbps": 66.98,
+        "iters": 1000
+      },
+      {
+        "op": "reduce_scatter",
+        "bytes": 16777216,
+        "time_us_median": 65.14,
+        "time_us_min": 57.72,
+        "time_us_max": 80.23,
+        "algbw_gbps": 257.55,
+        "busbw_gbps": 193.16,
+        "iters": 695
+      },
+      {
+        "op": "reduce_scatter",
+        "bytes": 67108864,
+        "time_us_median": 189.41,
+        "time_us_min": 189.27,
+        "time_us_max": 190.36,
+        "algbw_gbps": 354.3,
+        "busbw_gbps": 265.72,
+        "iters": 249
+      },
+      {
+        "op": "reduce_scatter",
+        "bytes": 268435456,
+        "time_us_median": 672.94,
+        "time_us_min": 672.25,
+        "time_us_max": 673.27,
+        "algbw_gbps": 398.9,
+        "busbw_gbps": 299.18,
+        "iters": 72
+      },
+      {
+        "op": "reduce_scatter",
+        "bytes": 1073741824,
+        "time_us_median": 2509.04,
+        "time_us_min": 2502.63,
+        "time_us_max": 2510.4,
+        "algbw_gbps": 427.95,
+        "busbw_gbps": 320.96,
+        "iters": 19
+      }
+    ]
+  },
+  "summary": {
+    "world_size": 4,
+    "peak_busbw_gbps": {
+      "all_reduce": 354.45,
+      "all_gather": 325.31,
+      "reduce_scatter": 320.96
+    }
+  },
+  "notes": ""
+}

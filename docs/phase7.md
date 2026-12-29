@@ -132,7 +132,8 @@ call). The repeats reproduce the throughput: 1,738 tokens/s for DDP and 1,232 fo
   audit, no `summon_full_params` to check the frozen base.
 - **Shard when a replica does not fit, or when the memory is needed for something else.** A DDP rank
   needs 52.4 GiB however many GPUs there are; the sharded base's share halves with each doubling (19.2
-  GiB on 2 GPUs here, 9.6 GiB on 4 by the same arithmetic, not measured: Phase 9). The 16 GiB per GPU that
+  GiB on 2 GPUs here, 9.6 GiB on 4 by the same arithmetic; [phase9.md](phase9.md) measures 26.6 GiB
+  per GPU in total there). The 16 GiB per GPU that
   sharding frees on 2 GPUs could hold longer sequences or larger micro-batches.
 - **If sharding, the cost to work on is host time per unit, not bandwidth.** Not tried here: fewer,
   larger units (FSDP1 can put LoRA and frozen weights in one unit only with `use_orig_params=True`, which

@@ -51,7 +51,8 @@ def hardware_section() -> str:
 
 
 def nccl_section() -> str:
-    recs = load_records(ROOT / "results", "nccl_bw")
+    # rented nodes have their own section (Phase 9)
+    recs = [r for r in load_records(ROOT / "results", "nccl_bw") if not r["hardware"].get("provider")]
     if not recs:
         return "_No NCCL runs yet._"
     rec = recs[-1]
@@ -566,7 +567,7 @@ def _by_name(kind: str, key: str = "name") -> dict[str, dict]:
     out: dict[str, dict] = {}
     for r in load_records(ROOT / "results", kind):
         n = r["summary"].get(key)
-        if n:
+        if n and not r["hardware"].get("provider"):  # Explorer tables; rented nodes are in p9_section
             out[n] = r
     return out
 
@@ -696,7 +697,11 @@ def bird_section() -> str:
 
 
 def qlora_section() -> str:
-    recs = [r for r in load_records(ROOT / "results", "train") if r["summary"].get("peft")]
+    recs = [
+        r
+        for r in load_records(ROOT / "results", "train")
+        if r["summary"].get("peft") and not r["hardware"].get("provider")  # Phase 9 has its own table
+    ]
     if not recs:
         return "_No 72B QLoRA training runs yet._"
     lines = [
@@ -730,22 +735,29 @@ def qlora_section() -> str:
 def p7_section() -> str:
     """Phase 7: the 72B QLoRA step on 1 GPU, replicated on 2 (DDP) and sharded on 2 (FSDP1)."""
     recs = {k: v for k, v in _latest_by_name().items() if k.startswith("p7.")}
-    one = recs.get("p7.72b-single.r0")
-    if not one:
+    if not recs.get("p7.72b-single.r0"):
         return "_No Phase 7 runs yet._"
-    base_tps = one["summary"]["tokens_per_s"]
-    base_loss = one["metrics"]["loss"]
     lines = [
         "Qwen2.5-72B NF4 + LoRA r=16, 16 BIRD questions per step, activation checkpointing, 20 steps, the "
         "same data order on every run. Scaling = 2-GPU tokens/s over twice the 1-GPU tokens/s. Exposed "
         "communication: NCCL kernel time with no compute kernel running, per step, from the profiler "
         "(steps 12-13). Loss difference: largest relative gap to the 1-GPU run's per-step loss.",
         "",
+    ]
+    names = ("p7.72b-single.r0", "p7.72b-ddp.r0", "p7.72b-fsdp1.r0")
+    return "\n".join(lines + _qlora_scaling_rows(recs, names))
+
+
+def _qlora_scaling_rows(recs: dict[str, dict], names: tuple[str, ...]) -> list[str]:
+    """The Phase 7 table for these runs; the first is the 1-GPU baseline of the others."""
+    base_tps = recs[names[0]]["summary"]["tokens_per_s"]
+    base_loss = recs[names[0]]["metrics"]["loss"]
+    lines = [
         "| Run | GPUs | Tokens/s | Scaling | MFU | Median step | "
         "Peak GPU allocated / reserved per rank (GiB) | Exposed comm per step, by rank | Loss vs 1 GPU |",
         "|---|---|---|---|---|---|---|---|---|",
     ]
-    for name in ("p7.72b-single.r0", "p7.72b-ddp.r0", "p7.72b-fsdp1.r0"):
+    for name in names:
         r = recs.get(name)
         if not r:
             continue
@@ -777,6 +789,35 @@ def p7_section() -> str:
             f"| {label} | {n} | {s['tokens_per_s']:,.0f} | {scaling} | {100 * s['mfu']:.1f}% | "
             f"{s['step_time_s_median']:.2f} s | {mem} | {comm} | {gap} |"
         )
+    return lines
+
+
+P9 = tuple(f"p9.72b-{k}.r0" for k in ("single", "ddp2", "ddp4", "fsdp1x4"))
+P9B = tuple(f"p9b.72b-ddp4-{k}.r0" for k in ("roundrobin", "balanced"))
+
+
+def p9_section() -> str:
+    """Phase 9: the Phase 7 step on rented 4-GPU nodes, and the balanced deal against round robin."""
+    recs = _latest_by_name()
+    if not all(n in recs for n in P9 + P9B):
+        return "_No Phase 9 runs yet._"
+    lines = [
+        "The Phase 7 step on Modal H200 nodes, one run each; columns as in the Phase 7 table, scaling "
+        "against the 1-GPU run on Modal. The last two rows ran back to back on a second node and differ only "
+        "in how a step's 16 questions are shared out: by rank in length order (all rows above too) or by "
+        "token count.",
+        "",
+        *_qlora_scaling_rows(recs, P9 + P9B),
+    ]
+    bw = [r for r in load_records(ROOT / "results", "nccl_bw") if r["hardware"].get("provider")]
+    if bw:
+        peak = bw[-1]["summary"]["peak_busbw_gbps"]
+        lines += [
+            "",
+            f"Peak bus bandwidth over {bw[-1]['summary']['world_size']} GPUs: "
+            + ", ".join(f"{op} {v:.0f} GB/s" for op, v in peak.items())
+            + f" (`{bw[-1]['run_id']}`).",
+        ]
     return "\n".join(lines)
 
 
@@ -955,6 +996,18 @@ def summary_section() -> str:
                 "docs/phase7.md",
             )
         )
+    if all(n in recs for n in P9 + P9B):
+        s9 = {n: recs[n]["summary"] for n in P9 + P9B}
+        speed = lambda n: s9[n]["tokens_per_s"] / s9[P9[0]]["tokens_per_s"]  # noqa: E731
+        rows.append(
+            (
+                "72B QLoRA on 4 rented H200s",
+                f"DDP {speed(P9B[1]):.2f}x one GPU with token-balanced ranks "
+                f"({100 * speed(P9B[1]) / 4:.1f}% scaling), {speed(P9B[0]):.2f}x without; "
+                f"FSDP1 {speed(P9[3]):.2f}x at {max(s9[P9[3]]['peak_alloc_gib_by_rank']):.1f} GiB per GPU",
+                "docs/phase9.md",
+            )
+        )
     if recs.get("p8-sync") and recs.get("p8-async"):
         blk = lambda r: _med([c.get("blocking_s", c["total_s"]) for c in r["summary"]["checkpoints"]])  # noqa: E731
         rows.append(
@@ -989,6 +1042,7 @@ SECTIONS = {
     "bird": bird_section,
     "qlora": qlora_section,
     "p7": p7_section,
+    "p9": p9_section,
     "faults": faults_section,
     "summary": summary_section,
 }

@@ -40,6 +40,9 @@ records invalidated by a bug are kept and listed in [results/invalid.json](../re
 | 7 | Under Nsight Systems (CUDA API tracing on) the FSDP1 run hung at its first profiled step: rank 0 stopped issuing collectives two all-gathers before rank 1, and the NCCL watchdog ended the job after its 10 min timeout. The DDP run under the same Nsight setup completed | job 12116345 (FSDP1) failed; job 12116346 (DDP) is in `results/profile/` | not investigated; the partial FSDP1 reports are set aside, and the split of idle time into host-bound and queued is measured in-process from the PyTorch Profiler's CUDA API events instead (`dlt.metrics.overlap.host_wait`, sweep `p7h`) |
 | 8 | DCP `async_save` on the default process group deadlocked DDP: its background thread and training ran collectives on one group | the async-checkpoint CPU test hung under DDP | a dedicated gloo group for the background write |
 | 8 | A plain `scancel` lost a checkpoint interval despite the SIGTERM handler and a 600 s KillWait: Slurm signals torchrun too, and torchrun tears its workers down before an 18 GB save finishes | job 12085605 left `step_00000040.tmp`; the resume restarted at step 30 | stop jobs early with `scancel --batch --signal=USR1` (job 12085783: clean checkpoint, nothing lost) |
+| 9 | An FSDP1 run could save a checkpoint but not continue from it: `set_state_dict` returned the parameter group without parameters (FSDP1's flat parameters are 1-D, so the decay group is empty) without `betas` and `lr`, and AdamW reads both for every group | the stop-and-resume rehearsal on the dev box raised `KeyError: 'betas'` at the first step after the restore | the empty group gets its settings back after a restore; a group with parameters that comes back incomplete is an error (`refill_empty_groups`). Phase 7's FSDP1 runs never resumed, so no result changes |
+| 9 | Round robin over examples sorted by length gave the last rank the most tokens in every step (200 of 200) | 72b-ddp4 scaled 86.7%, with 5.1 to 6.8 s of compute per rank in the profiled steps | `sft_deal: balanced` shares a step out by token count; round robin stays the default so earlier runs reproduce |
+| 9 | The sweep runner assumed 2 GPUs on a 4-GPU node: Modal does not set `CUDA_VISIBLE_DEVICES`, Slurm does | the first rehearsal on Modal stopped in 9 s | the launcher sets it |
 
 ## Dead ends and open questions
 
@@ -62,5 +65,9 @@ records invalidated by a bug are kept and listed in [results/invalid.json](../re
   be the first thing to try).
 - **Explorer's `multigpu` partition** (more than 2 GPUs per job) needs an application for research
   use; not pursued. Scale-out is Phase 9, on rented GPUs.
+- **The rest of the 4-GPU gap** (7.8% with balanced ranks) is not explained: the token counts would allow
+  about 99% ([phase9.md](phase9.md)).
+- **The step-0 loss on Modal** is 0.09% from Explorer's, though every run on one provider agrees to 9e-8.
+  Not traced.
 - **Nsight Compute** is blocked for users (`ERR_NVGPUCTRPERM`); kernel-level analysis uses Nsight
   Systems and the PyTorch Profiler only.

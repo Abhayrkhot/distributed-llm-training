@@ -1,0 +1,17 @@
+{
+  "what": "Qwen2.5-72B NF4 checkpoint quantized on Explorer (H200, Phase 5) and on Modal (A100-80GB, Phase 9), compared by the sha256 of every tensor",
+  "model_safetensors_sha256": {
+    "explorer": "2fb8f31014f955d6fa0e8023c27b2a89f0911d358c1e0347844419b23ce6c9aa",
+    "modal": "82279581d88cc391a28c3a369b3a798bfd035be4fa0ce9cdc35568742c350c4b"
+  },
+  "tensors": 3763,
+  "differing": 110,
+  "differing_by_kind": {
+    "nested_absmax": 44,
+    "nested_offset (quant_state)": 44,
+    "absmax": 22
+  },
+  "packed_4bit_weights": 560,
+  "packed_4bit_weights_differing": 0,
+  "largest_relative_nested_offset_difference": 3.186435471654585e-07
+}

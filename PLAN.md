@@ -291,7 +291,11 @@ Resume has worked since Phase 2; this phase quantifies it.
 
 **Exit:** resilience table for small-model FSDP2 and for 72B QLoRA.
 
-### Phase 9 (later): scale-out on rented GPUs
+### Phase 9: scale-out on rented GPUs
+
+**Status (2026-12-28):** the 72B replicated and sharded runs are done on 4 H200s
+([docs/phase9.md](docs/phase9.md)). Not done: 8 GPUs, the 7B and 14B FSDP2 runs, and the full-parameter 72B
+memory experiment.
 
 After Phases 1-8 are complete on 2 H200s. Target: one rented node with 4-8 H100s or H200s from a GPU cloud provider; multi-node only if a provider offers it at a sensible price.
 

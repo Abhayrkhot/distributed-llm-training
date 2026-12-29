@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "kind": "bench",
+  "run_id": "bench-modal-model-20261229T021040-20261229T022525-p5",
+  "created_at": "2026-12-29T02:25:25+00:00",
+  "git_sha": "model",
+  "lock_hash": "64701aa313f8",
+  "slurm": {
+    "job_id": "modal-model-20261229T021040",
+    "partition": null,
+    "nodes": null,
+    "gpus_on_node": null,
+    "cpus_on_node": null,
+    "host": "modal"
+  },
+  "env": {
+    "python": "3.12.16",
+    "torch": "2.14.1+cu126",
+    "transformers": "5.24.0",
+    "peft": "0.22.0",
+    "bitsandbytes": "0.50.2",
+    "accelerate": "1.16.0",
+    "nvidia-nccl-cu12": "2.29.3",
+    "cuda_runtime": "12.6",
+    "nccl_runtime": "2.29.3"
+  },
+  "hardware": {
+    "provider": "modal",
+    "gpu_name": "NVIDIA A100-SXM4-80GB",
+    "gpu_count": 1,
+    "gpu_total_bytes": 85123137536,
+    "driver": "620.70.10"
+  },
+  "config": {
+    "cmd": "quantize",
+    "data": "/vol/data/bird",
+    "n": 200,
+    "schema": "ddl_rows",
+    "out": "/vol/models/qwen2.5-72b-nf4"
+  },
+  "metrics": {},
+  "summary": {
+    "name": "nf4-quantize",
+    "model": "Qwen/Qwen2.5-72B",
+    "revision": "efba10c8e54e91e0d9570ab5f7b51a958474d4cb",
+    "quantize_on_load_s": 707.7,
+    "save_s": 134.7,
+    "reload_saved_s": 22.6,
+    "saved_gib": 38.39,
+    "param_storage_gib": 37.34,
+    "reloaded_param_tensors": 963,
+    "peak_gpu_gib_quantize": [
+      38.8
+    ],
+    "peak_gpu_gib_reload": [
+      72.13
+    ],
+    "host_rss_gib": 141.45,
+    "tokenizer": {
+      "special_ids": {
+        "<|endoftext|>": 151643,
+        "<|im_start|>": 151644,
+        "<|im_end|>": 151645
+      },
+      "special_ok": true,
+      "eos_token": "<|endoftext|>",
+      "roundtrip_texts": 200,
+      "roundtrip_failures": 0,
+      "vocab_matches_0p5b": true
+    }
+  },
+  "notes": ""
+}

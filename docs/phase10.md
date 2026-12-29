@@ -50,7 +50,8 @@ BIRD accuracy ([p6_bird.png](img/p6_bird.png)). Failures and dead ends are in
 
 ## 3. Not done
 
-- **Phase 9** (4 and 8 GPUs, the full-parameter 72B memory experiment) needs rented GPUs: Explorer gives
-  at most 2 GPUs per job. Everything above is measured on 1-2 H200s.
+- **The rest of Phase 9**: 8 GPUs, the 7B and 14B FSDP2 runs on more than 2 GPUs, and the full-parameter 72B
+  memory experiment. The 72B step on 4 rented H200s was added later ([phase9.md](phase9.md)); everything
+  else above is measured on 1-2 H200s.
 - **Open questions** from the measurements (DDP bucket view memory, the predictor's miss on it, the
   72B checkpoint interval, allocator headroom) are listed in [docs/RESULTS_LOG.md](RESULTS_LOG.md).

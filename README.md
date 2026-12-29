@@ -5,11 +5,13 @@ full-parameter scaling and memory study on the Qwen2.5 size ladder, and a Qwen2.
 evaluated against its base model.
 
 Status: Phases 0-8 and 10 done on 1-2 H200s (the 72B QLoRA fine-tune lifts BIRD dev execution accuracy
-from 46.1% to 61.3% on one H200); Phase 9 (4-8 GPUs) needs rented hardware. Plan: [PLAN.md](PLAN.md).
+from 46.1% to 61.3% on one H200). Phase 9 measured the 72B step on 4 rented H200s; 8 GPUs and
+full-parameter runs on more than 2 are not done. Plan: [PLAN.md](PLAN.md).
 Write-ups: [0 hardware and decisions](docs/phase0.md), [1 environment](docs/phase1.md),
 [2 engine](docs/phase2.md), [3 scaling and memory](docs/phase3.md), [4 profiling and tuning](docs/phase4.md),
 [5 72B in NF4 and BIRD data](docs/phase5.md), [6 72B QLoRA](docs/phase6.md),
 [7 72B replicated vs sharded](docs/phase7.md), [8 fault tolerance](docs/phase8.md),
+[9 72B on 4 rented H200s](docs/phase9.md),
 [10 report: definition of done and the records behind each claim](docs/phase10.md),
 [results log](docs/RESULTS_LOG.md).
 
@@ -24,6 +26,7 @@ Write-ups: [0 hardware and decisions](docs/phase0.md), [1 environment](docs/phas
 | Qwen2.5-72B in NF4 vs BF16 | next-token agreement 97.8% on SQL tokens, perplexity gap +0.32% | [phase5.md](docs/phase5.md) |
 | 72B QLoRA on one H200, BIRD text-to-SQL | 46.1% -> 61.3% execution accuracy on BIRD dev, +15.2 points (95% CI +12.8 to +17.5) | [phase6.md](docs/phase6.md) |
 | 72B QLoRA on 2 H200s, replicated vs sharded | DDP 97.4% scaling at 52.6 GiB per GPU; FSDP1 36.6 GiB per GPU at 68.8% scaling | [phase7.md](docs/phase7.md) |
+| 72B QLoRA on 4 rented H200s | DDP 3.69x one GPU with token-balanced ranks (92.2% scaling), 3.45x without; FSDP1 2.03x at 26.6 GiB per GPU | [phase9.md](docs/phase9.md) |
 | Fault tolerance | every injected failure resumes bit-exact; async checkpoints stall 1.9 s instead of 35.2 s per 18 GiB save | [phase8.md](docs/phase8.md) |
 <!-- /gen:summary -->
 
@@ -392,6 +395,23 @@ Qwen2.5-72B NF4 + LoRA r=16, 16 BIRD questions per step, activation checkpointin
 | 72b-ddp | 2 | 1,735 | 97.4% | 26.2% | 15.17 s | 52.4 / 62.6, 52.6 / 68.6 | 0.53 s, 0.00 s | 1.48% |
 | 72b-fsdp1 | 2 | 1,226 | 68.8% | 18.5% | 20.40 s | 36.4 / 96.9, 36.6 / 99.9 | 4.76 s, 5.00 s | 1.97% |
 <!-- /gen:p7 -->
+
+### 72B on 4 rented H200s (Phase 9)
+
+<!-- gen:p9 -->
+The Phase 7 step on Modal H200 nodes, one run each; columns as in the Phase 7 table, scaling against the 1-GPU run on Modal. The last two rows ran back to back on a second node and differ only in how a step's 16 questions are shared out: by rank in length order (all rows above too) or by token count.
+
+| Run | GPUs | Tokens/s | Scaling | MFU | Median step | Peak GPU allocated / reserved per rank (GiB) | Exposed comm per step, by rank | Loss vs 1 GPU |
+|---|---|---|---|---|---|---|---|---|
+| 72b-single | 1 | 926 | - | 27.9% | 27.03 s | 51.8 / 96.5 | - | - |
+| 72b-ddp2 | 2 | 1,762 | 95.2% | 26.6% | 14.73 s | 52.4 / 62.6, 52.6 / 68.6 | 0.84 s, 0.01 s | 2.11% |
+| 72b-ddp4 | 4 | 3,208 | 86.7% | 24.2% | 8.28 s | 49.5 / 65.8, 49.9 / 66.3, 52.4 / 57.9, 52.6 / 63.2 | 1.63 s, 1.48 s, 0.76 s, 0.00 s | 1.38% |
+| 72b-fsdp1x4 | 4 | 1,883 | 50.8% | 14.2% | 13.02 s | 25.3 / 92.6, 25.3 / 83.4, 26.4 / 83.4, 26.6 / 92.6 | 8.02 s, 3.93 s, 5.46 s, 6.04 s | 1.36% |
+| 72b-ddp4-roundrobin | 4 | 3,192 | 86.2% | 24.1% | 8.26 s | 49.5 / 65.8, 49.9 / 66.3, 52.4 / 57.9, 52.6 / 63.2 | 1.59 s, 1.26 s, 0.68 s, 0.00 s | 1.33% |
+| 72b-ddp4-balanced | 4 | 3,415 | 92.2% | 25.7% | 7.74 s | 52.6 / 63.2, 52.4 / 59.8, 50.0 / 62.5, 49.5 / 59.3 | 0.12 s, 0.20 s, 0.38 s, 0.29 s | 1.43% |
+
+Peak bus bandwidth over 4 GPUs: all_reduce 354 GB/s, all_gather 325 GB/s, reduce_scatter 321 GB/s (`nccl_bw-modal-run-20261229T023036-20261229T030025-p1046`).
+<!-- /gen:p9 -->
 
 ## Fault tolerance (Phase 8)
 
