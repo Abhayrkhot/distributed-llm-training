@@ -69,6 +69,11 @@ def collect_env() -> dict[str, Any]:
     return env
 
 
+def job_id() -> str | None:
+    """The Slurm job, or the launch id outside Slurm (DLT_JOB_ID, set by scripts/modal_p9.py)."""
+    return os.environ.get("SLURM_JOB_ID") or os.environ.get("DLT_JOB_ID")
+
+
 def collect_slurm() -> dict[str, Any]:
     keys = {
         "job_id": "SLURM_JOB_ID",
@@ -78,12 +83,15 @@ def collect_slurm() -> dict[str, Any]:
         "cpus_on_node": "SLURM_CPUS_ON_NODE",
     }
     out: dict[str, Any] = {k: os.environ.get(v) for k, v in keys.items()}
+    out["job_id"] = job_id()
     out["host"] = socket.gethostname().split(".")[0]
     return out
 
 
 def collect_hardware() -> dict[str, Any]:
     hw: dict[str, Any] = {}
+    if provider := os.environ.get("DLT_PROVIDER"):  # rented hardware; absent on Explorer
+        hw["provider"] = provider
     try:
         import torch
 

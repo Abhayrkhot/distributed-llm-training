@@ -26,3 +26,7 @@ __pycache__/
 
 # Raw pulls from Explorer; distilled into results/ and manifests/ before committing
 results/explorer/
+
+# Local record of what was launched on rented GPUs (scripts/modal_p9.py)
+.modal_ledger.json
+results/modal/

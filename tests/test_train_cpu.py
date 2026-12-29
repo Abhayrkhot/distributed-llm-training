@@ -84,7 +84,8 @@ def test_sigkill_then_resume_from_last_checkpoint(tmp_path, tokens):
     full = run(tmp_path, tokens, "full")
     ck = tmp_path / "ck"
     run(tmp_path, tokens, "crash", f"ckpt_dir={ck}", "ckpt_every=2", "crash_at_step=5", expect_rc=1)
-    assert sorted(p.name for p in ck.iterdir()) == ["step_00000002", "step_00000004"]
+    assert sorted(p.name for p in ck.glob("step_*")) == ["step_00000002", "step_00000004"]
+    assert len((ck / "steps.jsonl").read_text().splitlines()) == 5  # the log keeps the lost step too
     resumed = run(tmp_path, tokens, "resumed", f"ckpt_dir={ck}", "ckpt_every=2")
     assert resumed["summary"]["start_step"] == 4  # step 4 is lost work, recomputed
     assert resumed["metrics"]["loss"] == full["metrics"]["loss"][4:]

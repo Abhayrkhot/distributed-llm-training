@@ -759,6 +759,14 @@ def train(cfg: TrainConfig, ctx: dlt_dist.DistCtx, root: Path | None, state: dic
                 raise RuntimeError("a frozen base parameter changed during the first optimizer step")
             frozen_before = None
         lrs.append(sched.get_last_lr()[0])
+        if root and ctx.is_main:  # survives a hard kill, which leaves no run record
+            row = {"step": step, "world_size": ctx.world_size}
+            row |= {"loss": losses[-1], "grad_norm": grad_norms[-1]}
+            row |= {f"{k}_s": round(v[-1], 5) for k, v in times.items()}
+            row["tokens"] = step_tokens[-1] if step_tokens else cfg.global_batch * cfg.seq_len
+            root.mkdir(parents=True, exist_ok=True)
+            with open(root / "steps.jsonl", "a") as f:
+                f.write(json.dumps(row) + "\n")
         if prof == "nsys":
             profiled.append(step)
             if len(profiled) == cfg.profile_steps:

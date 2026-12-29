@@ -1,0 +1,37 @@
+# Phase 9: the Phase 7 step (configs/sweeps/p7_72b.yaml: same model, data order, global batch, LoRA and
+# steps) on one rented node with 4 H200s. The 1-GPU and 2-GPU runs are repeated there, so scaling never
+# mixes Explorer and rented hardware. File order is priority: if the time limit arrives, the runs that
+# matter most are done. Every run checkpoints its adapter and optimizer every 5 steps, outside the timed
+# part of a step, and a relaunch skips finished runs and resumes an interrupted one.
+#   ~/bin/dxm run      (scripts/modal_p9.py)
+name: p9
+repeats: 1
+run_timeout_s: 1500
+base:
+  model: ${DLT_HOME}/models/qwen2.5-72b-nf4
+  quant: nf4
+  peft: lora
+  lora_r: 16
+  lora_alpha: 32
+  task: sft
+  data: ${DLT_HOME}/data/bird/train.jsonl
+  schemas: ${DLT_HOME}/data/bird/schemas.json
+  seq_len: 4096
+  global_batch: 16
+  micro_batch: 1
+  activation_checkpointing: true
+  steps: 20
+  lr: 1.0e-4
+  warmup_steps: 5
+  weight_decay: 0.0
+  timing_warmup: 3
+  profile_steps: 2
+  profile_start: 12
+  ckpt_dir: ${DLT_HOME}/ckpt/{run_name}
+  ckpt_every: 5
+  keep_ckpts: 1
+runs:
+  - {name: 72b-ddp4, gpus: 4, set: {backend: ddp}}
+  - {name: 72b-single, gpus: 1, set: {backend: single, profile_steps: 0}}
+  - {name: 72b-fsdp1x4, gpus: 4, set: {backend: fsdp1, model: '${DLT_HOME}/models/qwen2.5-72b-nf4-bf16'}}
+  - {name: 72b-ddp2, gpus: 2, set: {backend: ddp}}

@@ -1,0 +1,32 @@
+# Phase 9 rehearsal on a cheap 4-GPU node: the same backends, data, profiler and checkpoints as
+# p9_72b_4gpu.yaml on Qwen2.5-0.5B, quantized while loading. Checks the platform; not a measurement.
+name: p9smoke
+repeats: 1
+run_timeout_s: 400
+base:
+  model: Qwen/Qwen2.5-0.5B
+  quant: nf4
+  peft: lora
+  lora_r: 16
+  lora_alpha: 32
+  task: sft
+  data: ${DLT_HOME}/data/bird/train.jsonl
+  schemas: ${DLT_HOME}/data/bird/schemas.json
+  seq_len: 4096
+  global_batch: 16
+  micro_batch: 1
+  activation_checkpointing: true
+  steps: 20
+  lr: 1.0e-4
+  warmup_steps: 5
+  weight_decay: 0.0
+  timing_warmup: 3
+  profile_steps: 2
+  profile_start: 12
+  ckpt_dir: ${DLT_HOME}/ckpt/{run_name}
+  ckpt_every: 5
+  keep_ckpts: 1
+runs:
+  - {name: ddp4, gpus: 4, set: {backend: ddp}}
+  - {name: fsdp1x4, gpus: 4, set: {backend: fsdp1}}
+  - {name: single, gpus: 1, set: {backend: single, profile_steps: 0}}

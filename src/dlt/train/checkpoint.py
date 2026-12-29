@@ -175,11 +175,26 @@ def _options(frozen: bool) -> StateDictOptions:
     return StateDictOptions(ignore_frozen_params=not frozen)
 
 
+def refill_empty_groups(optimizer, before: list[dict[str, Any]]) -> None:
+    """Give a parameter group without parameters the settings that set_state_dict dropped from it.
+
+    An FSDP1 run has such a group (its flat parameters are 1-D, so none is in the decay group), and after a
+    restore it lacks ``betas``, ``lr`` and others, which AdamW reads for every group at the next step. With
+    no parameters in it the values have no effect. A group with parameters must come back complete.
+    """
+    for group, old in zip(optimizer.param_groups, before, strict=True):
+        if missing := {k: v for k, v in old.items() if k not in group}:
+            if group["params"]:
+                raise RuntimeError(f"the checkpoint did not restore {sorted(missing)} of a parameter group")
+            group.update(missing)
+
+
 def load(path: Path, model, optimizer, scheduler, ctx: DistCtx, frozen: bool = True) -> dict[str, Any]:
     meta = read_meta(path)
     model_sd, optim_sd = get_state_dict(model, optimizer, options=_options(frozen))
     state = {"model": model_sd, "optim": optim_sd}
     dcp.load(state, checkpoint_id=str(path))
+    groups = [{k: v for k, v in g.items() if k != "params"} for g in optimizer.param_groups]
     set_state_dict(
         model,
         optimizer,
@@ -187,6 +202,7 @@ def load(path: Path, model, optimizer, scheduler, ctx: DistCtx, frozen: bool = T
         optim_state_dict=state["optim"],
         options=StateDictOptions(ignore_frozen_params=not frozen, strict=frozen),
     )
+    refill_empty_groups(optimizer, groups)
     scheduler.load_state_dict(meta["scheduler"])
     rank_file = path / f"rank{ctx.rank}.pt"
     if meta["world_size"] == ctx.world_size and rank_file.exists():

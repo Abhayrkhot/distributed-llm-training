@@ -3,10 +3,11 @@
     python -m dlt.sweep configs/sweeps/X.yaml [--dry-run] [--serial] [--retry-failed]
 
 A sweep file has a ``name``, ``base`` TrainConfig fields shared by every run, a default ``repeats``,
-and ``runs``: each with a ``name``, ``gpus`` (1 or 2) and ``set`` overrides. Run k of entry E is
-named ``<sweep>.<E>.r<k>`` (the record's ``run_name``).
+and ``runs``: each with a ``name``, ``gpus`` (1, 2, 4 or 8) and ``set`` overrides. Run k of entry E is
+named ``<sweep>.<E>.r<k>`` (the record's ``run_name``). ``{run_name}`` in ``ckpt_dir`` becomes that name,
+so every run of a sweep checkpoints into its own directory and an interrupted one resumes from it.
 
-Scheduling inside a 2-GPU allocation: runs start in file order. A 2-GPU run waits for both GPUs; a
+Scheduling inside an allocation: runs start in file order. A multi-GPU run waits for a free node; a
 1-GPU run takes any free GPU, so consecutive 1-GPU runs execute in pairs, one per GPU (``--serial``
 turns this off). Which runs overlapped is written to the sweep manifest, since a paired run shares the
 node's host with its neighbour.
@@ -36,7 +37,7 @@ import yaml
 
 from dlt.metrics.flops import QWEN25
 from dlt.metrics.memory import GIB, predict_for_config
-from dlt.results import load_records, new_record, write_record
+from dlt.results import job_id, load_records, new_record, write_record
 from dlt.train.config import TrainConfig, coerce
 
 OOM_EXIT = 75
@@ -69,8 +70,8 @@ def plan(spec: dict) -> list[Run]:
     base = spec.get("base", {}) or {}
     runs = []
     for entry in spec["runs"]:
-        if entry["gpus"] not in (1, 2):
-            raise ValueError(f"{entry['name']}: gpus must be 1 or 2")
+        if entry["gpus"] not in (1, 2, 4, 8):
+            raise ValueError(f"{entry['name']}: gpus must be 1, 2, 4 or 8")
         sets = {**base, **(entry.get("set") or {})}
         sets = {k: os.path.expandvars(v) if isinstance(v, str) else v for k, v in sets.items()}
         for k in sets:
@@ -103,6 +104,8 @@ def _fmt(v) -> str:
 
 def command(run: Run) -> list[str]:
     sets = {**run.sets, "run_name": run.name}
+    if sets.get("ckpt_dir"):
+        sets["ckpt_dir"] = sets["ckpt_dir"].replace("{run_name}", run.name)
     args = [a for k, v in sets.items() for a in ("--set", f"{k}={_fmt(v)}")]
     if run.gpus == 1:
         return [sys.executable, "-m", "dlt.train", *args]
@@ -138,6 +141,13 @@ def _children(pid: int) -> list[int]:
     for task in Path(f"/proc/{pid}/task").glob("*"):
         with contextlib.suppress(OSError):
             kids += [int(k) for k in (task / "children").read_text().split()]
+    if kids:
+        return kids
+    # sandboxed kernels (gVisor) may not provide the children file: look for the parent pid instead
+    for stat in Path("/proc").glob("[0-9]*/stat"):
+        with contextlib.suppress(OSError, ValueError, IndexError):
+            if int(stat.read_text().rpartition(")")[2].split()[1]) == pid:
+                kids.append(int(stat.parent.name))
     return kids
 
 
@@ -155,10 +165,12 @@ class Sweep:
     def __init__(self, spec: dict, runs: list[Run], args):
         self.spec, self.runs, self.args = spec, runs, args
         self.results = Path(os.environ.get("DLT_RESULTS", "results/local"))
-        job = os.environ.get("SLURM_JOB_ID", "local")
+        job = job_id() or "local"
         self.logs = Path(os.environ.get("DLT_HOME", ".")) / "logs" / f"sweep-{job}"
         visible = os.environ.get("CUDA_VISIBLE_DEVICES", "").strip()
         self.devices = [d for d in visible.split(",") if d] if visible else ["0", "1"]
+        if too_big := [r.name for r in runs if r.status == "pending" and r.gpus > len(self.devices)]:
+            raise ValueError(f"{too_big} need more than the {len(self.devices)} visible GPUs")
         self.stopping = False
         self.timeout = float(spec.get("run_timeout_s", 1800))
 
@@ -241,7 +253,7 @@ class Sweep:
             metrics={"runs": rows},
             summary={"sweep": self.spec["name"], "counts": counts},
         )
-        rec["run_id"] = f"sweep-{self.spec['name']}-{os.environ.get('SLURM_JOB_ID', 'local')}"
+        rec["run_id"] = f"sweep-{self.spec['name']}-{job_id() or 'local'}"
         write_record(rec)
 
     def loop(self) -> int:
